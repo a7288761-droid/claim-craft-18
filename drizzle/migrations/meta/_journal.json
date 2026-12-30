@@ -22,6 +22,13 @@
       "when": 1788887083486,
       "tag": "0002_harden_subscriptions_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798642208784,
+      "tag": "0003_isolate_claim_data_and_remove_bypass_grants",
+      "breakpoints": true
     }
   ]
 }

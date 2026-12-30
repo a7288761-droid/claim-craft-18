@@ -1,0 +1,6 @@
+REVOKE TRUNCATE, REFERENCES, TRIGGER ON public.profiles, public.claims, public.documents, public.analysis_results, public.generated_letters, public.notifications, public.document_questions, public.plans, public.usage_counters, public.user_roles FROM anon, authenticated;
+ALTER POLICY "own documents" ON public.documents WITH CHECK (auth.uid() = user_id AND split_part(storage_path, '/', 1) = auth.uid()::text AND (claim_id IS NULL OR EXISTS (SELECT 1 FROM public.claims c WHERE c.id = documents.claim_id AND c.user_id = auth.uid())));
+ALTER POLICY "own analyses" ON public.analysis_results WITH CHECK (auth.uid() = user_id AND EXISTS (SELECT 1 FROM public.claims c WHERE c.id = analysis_results.claim_id AND c.user_id = auth.uid()));
+ALTER POLICY "own letters" ON public.generated_letters WITH CHECK (auth.uid() = user_id AND EXISTS (SELECT 1 FROM public.claims c WHERE c.id = generated_letters.claim_id AND c.user_id = auth.uid()));
+ALTER POLICY "own document questions" ON public.document_questions WITH CHECK (auth.uid() = user_id AND EXISTS (SELECT 1 FROM public.claims c WHERE c.id = document_questions.claim_id AND c.user_id = auth.uid()));
+ALTER POLICY "own notifications" ON public.notifications WITH CHECK (auth.uid() = user_id AND (claim_id IS NULL OR EXISTS (SELECT 1 FROM public.claims c WHERE c.id = notifications.claim_id AND c.user_id = auth.uid())));
