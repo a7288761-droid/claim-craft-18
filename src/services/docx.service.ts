@@ -10,7 +10,7 @@ export const docxService: DocumentTextExtractor = {
     const text = (result.value ?? "").replace(/\n{3,}/g, "\n\n").trim();
     return {
       source: file.name,
-      text: text || `[No readable text found in ${file.name}.]`,
+      text,
       pages: 1,
       confidence: text ? 1 : 0,
     };

@@ -42,6 +42,8 @@ function LetterPage() {
   const { data, isPending, error } = useQuery({
     queryKey: ["letter", claimId, language],
     retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     queryFn: async () => {
       const [claim, existing, analysis, docs] = await Promise.all([
         supabase.from("claims").select("*").eq("id", claimId).maybeSingle(),
@@ -62,6 +64,7 @@ function LetterPage() {
         supabase.from("documents").select("extracted_text").eq("claim_id", claimId),
       ]);
 
+      if (claim.error || existing.error || analysis.error || docs.error) throw new Error("SAVE_FAILED");
       if (!claim.data) return null;
       if (existing.data) return { claim: claim.data, body: existing.data.body };
 
@@ -95,15 +98,19 @@ function LetterPage() {
       });
 
       const { data: auth } = await supabase.auth.getUser();
-      await supabase.from("generated_letters").insert({
-        user_id: auth.user!.id,
+      if (!auth.user) throw new Error("AUTH_REQUIRED");
+      const { error: saveError } = await supabase.from("generated_letters").insert({
+        user_id: auth.user.id,
         claim_id: claimId,
         title: `${category?.name ?? "Claim"} appeal letter`,
         body,
       });
 
+      if (saveError) throw new Error("SAVE_FAILED");
+
       if (claim.data.status !== "submitted" && claim.data.status !== "closed") {
-        await supabase.from("claims").update({ status: "appeal_drafted" }).eq("id", claimId);
+        const { error: statusError } = await supabase.from("claims").update({ status: "appeal_drafted" }).eq("id", claimId).eq("user_id", auth.user.id);
+        if (statusError) throw new Error("SAVE_FAILED");
       }
       if (auth.user) {
         await notify({

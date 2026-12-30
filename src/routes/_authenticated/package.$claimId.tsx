@@ -73,7 +73,7 @@ function PackagePage() {
   });
 
   const documentCount = data?.documents.length ?? 0;
-  const { data: facts } = useClaimFacts(claimId, documentCount >= 2);
+  const { data: facts, isPending: factsPending, isError: factsError } = useClaimFacts(claimId, documentCount >= 2);
   const contradictions = findContradictions(facts ?? []);
 
   if (isPending) {
@@ -112,10 +112,10 @@ function PackagePage() {
     {
       id: "contradictions",
       label:
-        contradictions.length > 0
+        documentCount >= 2 && (factsPending || factsError) ? t("contradictions.failed") : contradictions.length > 0
           ? t("packet.items.contradictionsTodo", { count: contradictions.length })
           : t("packet.items.contradictions"),
-      done: contradictions.length === 0,
+      done: documentCount < 2 || (!factsPending && !factsError && !!facts && contradictions.length === 0),
     },
     {
       id: "deadline",

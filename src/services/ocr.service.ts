@@ -19,7 +19,7 @@ export const ocrService: DocumentTextExtractor = {
     const clean = (text ?? "").trim();
     return {
       source: file.name,
-      text: clean || `[No readable text found in ${file.name}.]`,
+      text: clean,
       pages: 1,
       confidence: clean ? 0.9 : 0,
     };

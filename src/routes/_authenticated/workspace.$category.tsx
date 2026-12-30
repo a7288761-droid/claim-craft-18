@@ -1,3 +1,5 @@
+import { operationErrorKey } from "@/lib/operation-errors";
+import { documentMime } from "@/lib/document-validation";
 import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Loader2, Sparkles } from "lucide-react";
@@ -93,7 +95,8 @@ function WorkspacePage() {
     let currentClaimId: string | null = null;
     try {
       const { data: auth } = await supabase.auth.getUser();
-      userId = auth.user!.id;
+      if (!auth.user) throw new Error("AUTH_REQUIRED");
+      userId = auth.user.id;
 
       const { data: claim, error: claimError } = await supabase
         .from("claims")
@@ -111,25 +114,29 @@ function WorkspacePage() {
 
       const extracts: string[] = [];
       for (const item of valid) {
+        // Validate and read before storing so corrupt files leave no orphan.
+        setStep(1);
+        const extracted = await extractionService.extract(item.file);
         const path = await storageService.upload(userId, item.file, (percent) =>
           setFiles((current) =>
             current.map((entry) => (entry.id === item.id ? { ...entry, progress: percent } : entry)),
           ),
         );
-        setStep(1);
-        const extracted = await extractionService.extract(item.file);
         extracts.push(`--- ${item.file.name} ---\n${extracted.text}`);
         const { error: docError } = await supabase.from("documents").insert({
           user_id: userId,
           claim_id: claim.id,
           file_name: item.file.name,
-          file_type: item.file.type || "application/octet-stream",
+          file_type: documentMime(item.file),
           file_size: item.file.size,
           storage_path: path,
           status: "extracted",
           extracted_text: extracted.text,
         });
-        if (docError) throw docError;
+        if (docError) {
+          await storageService.remove(path);
+          throw new Error("SAVE_FAILED");
+        }
       }
       setStep(2);
 
@@ -171,7 +178,7 @@ function WorkspacePage() {
         const facts = await runExtractFacts({ data: { claimId: claim.id, force: true } });
         queryClient.setQueryData(claimFactsQueryKey(claim.id), facts);
       } catch (factsError) {
-        console.error("fact extraction failed", factsError);
+        console.warn("Fact extraction could not complete");
       }
 
 
@@ -226,7 +233,7 @@ function WorkspacePage() {
 
       navigate({ to: "/analysis/$claimId", params: { claimId: claim.id } });
     } catch (error) {
-      console.error(error);
+      console.warn("Claim analysis could not complete");
       if (currentClaimId && userId) {
         await supabase
           .from("claims")
@@ -241,10 +248,7 @@ function WorkspacePage() {
         setBusy(false);
         return;
       }
-      const message =
-        error instanceof Error && error.message
-          ? error.message
-          : t("workspace.failed");
+      const message = t(operationErrorKey(error));
       toast.error(message);
     } finally {
       setBusy(false);

@@ -9,19 +9,25 @@ async function removeUserFiles(userId: string) {
 
   while (prefixes.length > 0) {
     const prefix = prefixes.pop()!;
-    const { data, error } = await supabaseAdmin.storage.from(BUCKET).list(prefix, { limit: 1000 });
-    if (error) throw error;
-    for (const entry of data ?? []) {
-      const full = `${prefix}/${entry.name}`;
-      // Folders come back without metadata.
-      if (entry.id === null || entry.metadata === null) prefixes.push(full);
-      else paths.push(full);
+    let offset = 0;
+    while (true) {
+      const { data, error } = await supabaseAdmin.storage.from(BUCKET).list(prefix, {
+        limit: 1000, offset, sortBy: { column: "name", order: "asc" },
+      });
+      if (error) throw new Error("Account files could not be removed. Please try again.");
+      if (!data?.length) break;
+      offset += data.length;
+      for (const entry of data) {
+        const full = `${prefix}/${entry.name}`;
+        if (entry.id === null || entry.metadata === null) prefixes.push(full);
+        else paths.push(full);
+      }
     }
   }
 
   for (let i = 0; i < paths.length; i += 100) {
     const { error } = await supabaseAdmin.storage.from(BUCKET).remove(paths.slice(i, i + 100));
-    if (error) throw error;
+    if (error) throw new Error("Account files could not be removed. Please try again.");
   }
   return paths.length;
 }
@@ -49,14 +55,14 @@ export async function deleteUserAccount(userId: string) {
 
   for (const table of orderedTables) {
     const { error } = await supabaseAdmin.from(table).delete().eq("user_id", userId);
-    if (error) throw new Error(`Failed to delete ${table}: ${error.message}`);
+    if (error) throw new Error("Account data could not be removed. Please try again.");
   }
 
   const { error: profileError } = await supabaseAdmin.from("profiles").delete().eq("id", userId);
-  if (profileError) throw new Error(`Failed to delete profile: ${profileError.message}`);
+  if (profileError) throw new Error("Account profile could not be removed. Please try again.");
 
   const { error: authError } = await supabaseAdmin.auth.admin.deleteUser(userId);
-  if (authError) throw new Error(`Failed to delete auth user: ${authError.message}`);
+  if (authError) throw new Error("Account could not be removed. Please try again.");
 
   return { ok: true as const, filesRemoved };
 }

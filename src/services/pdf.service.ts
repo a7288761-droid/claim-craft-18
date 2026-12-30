@@ -24,7 +24,7 @@ export const pdfService: DocumentTextExtractor = {
     const text = parts.join("\n\n");
     return {
       source: file.name,
-      text: text || `[No selectable text found in ${file.name} — it may be a scanned document.]`,
+      text,
       pages: doc.numPages,
       confidence: text ? 1 : 0,
     };

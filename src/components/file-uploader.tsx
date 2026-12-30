@@ -3,6 +3,8 @@ import { FileText, ImageIcon, Trash2, UploadCloud } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
+import { documentValidationError } from "@/lib/document-validation";
+import { operationErrorKey } from "@/lib/operation-errors";
 import { useI18n } from "@/i18n/language-provider";
 
 export type PendingFile = {
@@ -12,18 +14,6 @@ export type PendingFile = {
   previewUrl?: string | undefined;
   error?: string | undefined;
 };
-
-const ACCEPTED = [
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-  "image/heic",
-  "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-];
-const ACCEPTED_EXTENSIONS = [".pdf", ".doc", ".docx"];
-const MAX_SIZE = 20 * 1024 * 1024;
 
 export function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -48,13 +38,8 @@ export function FileUploader({
     if (!list) return;
     const next: PendingFile[] = [];
     for (const file of Array.from(list)) {
-      const lower = file.name.toLowerCase();
-      const invalid =
-        !ACCEPTED.includes(file.type) && !ACCEPTED_EXTENSIONS.some((ext) => lower.endsWith(ext))
-          ? t("uploader.unsupported")
-          : file.size > MAX_SIZE
-            ? t("uploader.tooLarge")
-            : undefined;
+      const code = documentValidationError(file);
+      const invalid = code ? t(operationErrorKey(new Error(code))) : undefined;
       next.push({
         id: crypto.randomUUID(),
         file,

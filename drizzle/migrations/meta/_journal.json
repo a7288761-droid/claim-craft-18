@@ -29,6 +29,13 @@
       "when": 1798642208784,
       "tag": "0003_isolate_claim_data_and_remove_bypass_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798642378716,
+      "tag": "0004_protect_profile_history_and_role_checks",
+      "breakpoints": true
     }
   ]
 }

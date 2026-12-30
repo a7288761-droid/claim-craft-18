@@ -33,7 +33,7 @@ export const Route = createFileRoute("/_authenticated/compare/$claimId")({
 function ComparePage() {
   const { claimId } = Route.useParams();
   const { t } = useI18n();
-  const { data, isPending } = useClaimFacts(claimId);
+  const { data, isPending, isError } = useClaimFacts(claimId);
   const [excluded, setExcluded] = useState<string[]>([]);
 
   const documents = data ?? [];
@@ -68,6 +68,8 @@ function ComparePage() {
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Spinner /> {t("compare.loading")}
         </div>
+      ) : isError ? (
+        <p className="text-sm text-destructive">{t("contradictions.failed")}</p>
       ) : documents.length === 0 ? (
         <div className="surface-card p-8 text-center text-sm text-muted-foreground">
           {t("compare.empty")}
